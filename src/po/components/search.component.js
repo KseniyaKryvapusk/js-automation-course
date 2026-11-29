@@ -19,6 +19,32 @@ class SearchComponent extends BaseComponent {
     return this.rootEl.$$(".DocSearch-Hits")[0];
   }
 
+  get hitItems() {
+    return this.rootEl.$$(".DocSearch-Hit");
+  }
+
+  /**
+   * @returns {Promise<string[]>} visible text of every search result
+   */
+  async getHitTexts() {
+    return this.hitItems.map((hit) => hit.getText());
+  }
+
+  /**
+   * Waits until at least one search result contains the text (case-insensitive).
+   * Results are re-rendered while the search is debounced, so they are polled.
+   * Does not throw on timeout: the caller's assertion reports the actual results.
+   */
+  async waitForHitContaining(text) {
+    const expected = text.toLowerCase();
+    await browser
+      .waitUntil(async () => {
+        const texts = await this.getHitTexts();
+        return texts.some((hitText) => hitText.toLowerCase().includes(expected));
+      })
+      .catch(() => {});
+  }
+
   async open() {
     await this.header.clickSearchButton();
     await this.modal.waitForDisplayed();
